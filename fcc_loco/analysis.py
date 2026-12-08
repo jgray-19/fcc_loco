@@ -40,3 +40,11 @@ def beta_beats(truth: dict[str, float], fitted: dict[str, float]):
 
 def beat_rms(table: pd.DataFrame) -> dict[str, float]:
     return {c: float(np.sqrt(np.mean(table[c].to_numpy() ** 2))) for c in ("bbx", "bby")}
+
+
+def gain_errors(fit: dict[str, float], truth: dict[str, float]) -> dict[str, float]:
+    def rms(prefix: str) -> float:
+        errors = [fit[k] - v for k, v in truth.items() if k.startswith(prefix)]
+        return float(np.sqrt(np.mean(np.square(errors))))
+
+    return {"bpm_gain_error_rms": rms("bpmgain."), "corrector_gain_error_rms": rms("corrgain.")}

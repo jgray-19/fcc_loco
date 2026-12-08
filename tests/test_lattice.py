@@ -5,23 +5,46 @@ import re
 import numpy as np
 import pytest
 
-from fcc_loco.config import ARC_QUAD
+from fcc_loco.config import ARC_QUAD, FF_QUAD
 from fcc_loco.lattice import (
     apply_dk1l,
-    arc_quadrupoles,
     draw_truth,
     load_line,
+    quadrupoles,
     select_correctors,
     twiss_at_bpms,
 )
 
-QUAD_REL_RMS = 0.5e-2
+ARC_REL_RMS = 5e-3
+IR_REL_RMS = 5e-4
+FF_REL_RMS = 1e-5
 TUNE_TOL = 1e-6
 
 
 @pytest.fixture(scope="module")
 def line():
     return load_line()
+
+
+def test_element_models(line):
+    expected = {
+        "RBend": ("bend-kick-bend", "uniform", 1),
+        "Quadrupole": ("mat-kick-mat-exact", "yoshida-6", 1),
+        "Sextupole": ("drift-kick-drift-exact", "yoshida-6", 1),
+    }
+    seen = set()
+    for name in line.element_names:
+        element = line.element_dict[name]
+        kind = type(element).__name__
+        seen.add(kind)
+        if kind in expected:
+            found = (element.model, element.integrator, element.num_multipole_kicks)
+            assert found == expected[kind], name
+        if kind == "RBend":
+            assert (element.edge_entry_model, element.edge_exit_model) == ("full", "full"), name
+        elif kind == "Drift":
+            assert element.model == "exact", name
+    assert set(expected) | {"Drift"} <= seen
 
 
 def test_truth_restores_nominal_tunes(line):
@@ -38,9 +61,16 @@ def test_truth_is_a_beta_beat(line):
     perturbed = twiss_at_bpms(apply_dk1l(load_line(), truth))
     beat = perturbed["betx"] / nominal["betx"] - 1
     assert 1e-3 < np.sqrt(np.mean(beat**2)) < 0.5
-    quads = arc_quadrupoles(line)
-    relative = [truth[f"{n}.dk1l"] / (k1 * length) for n, (k1, length) in quads.items()]
-    assert np.std(relative) == pytest.approx(QUAD_REL_RMS, rel=0.05)
+    quads = quadrupoles(line)
+    assert set(truth) == {f"{n}.dk1l" for n in quads}
+    relative = {n: truth[f"{n}.dk1l"] / (k1 * length) for n, (k1, length) in quads.items()}
+    arc = [v for n, v in relative.items() if re.match(ARC_QUAD, n)]
+    non_arc = {n: v for n, v in relative.items() if not re.match(ARC_QUAD, n)}
+    ff = [v for n, v in non_arc.items() if re.match(FF_QUAD, n)]
+    ir = [v for n, v in non_arc.items() if not re.match(FF_QUAD, n)]
+    assert np.std(arc) == pytest.approx(ARC_REL_RMS, rel=0.05)
+    assert np.std(ir) == pytest.approx(IR_REL_RMS, rel=0.1)
+    assert ff and np.max(np.abs(ff)) < 5 * FF_REL_RMS
 
 
 def test_correctors_are_spread_and_next_to_arc_quads(line):

@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.11, <3.15"
 # dependencies = ["fcc-loco"]
 # [tool.uv.sources]
 # fcc-loco = { path = "..", editable = true }

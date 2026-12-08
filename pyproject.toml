@@ -1,15 +1,31 @@
 [project]
 name = "fcc-loco"
-version = "0.1.0"
-description = "Simulated LOCO on FCC-ee with accelmo's POCO closed-orbit fitter"
-requires-python = ">=3.11"
+version = "0.2.0"
+description = "Simulated LOCO on FCC-ee: accelmo's closed-orbit fitter against pyLOCO"
+requires-python = ">=3.11, <3.15"
 license = { text = "MIT" }
 readme = "README.md"
-dependencies = ["accelmo", "pymadng-utils", "xtrack", "numpy", "pandas", "matplotlib"]
+dependencies = [
+    "accelmo",
+    "accelerator-pyloco==0.4.1",
+    "pymadng",
+    "pymadng-utils",
+    "xsuite",
+    "numpy",
+    "scipy",
+    "pandas",
+    "matplotlib",
+]
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
 
 [tool.uv.sources]
-accelmo = { git = "https://github.com/jgray-19/accelmo" }
-pymadng-utils = { git = "https://github.com/jgray-19/pymadng-utils" }
+accelmo = { path = "../sgd-magnet-tuner", editable = true }
+# local branch bump-madng-1.2.0 (bundles MAD-NG 1.2.0)
+pymadng = { path = "../MAD-NG.py", editable = true }
+pymadng-utils = { path = "../pymadng-utils", editable = true }
 
 [tool.setuptools]
 packages = ["fcc_loco"]
